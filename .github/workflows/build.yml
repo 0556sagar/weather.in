@@ -1,4 +1,4 @@
-name: Auto Build APK
+name: Build Android APK (Capacitor)
 
 on:
   push:
@@ -9,5 +9,54 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    uses: 0556sagar/android-ci/.github/workflows/master-build.yml@main
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build Vite web app
+        run: npm run build
+
+      - name: Setup Capacitor & Android project (if missing)
+        run: |
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            npm install @capacitor/core @capacitor/cli @capacitor/android
+            npx cap init "Weather In" com.sagar.weatherin --web-dir dist
+          fi
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-in-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
