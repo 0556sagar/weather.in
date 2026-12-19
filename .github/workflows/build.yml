@@ -1,0 +1,13 @@
+name: Auto Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: 0556sagar/android-ci/.github/workflows/master-build.yml@main
